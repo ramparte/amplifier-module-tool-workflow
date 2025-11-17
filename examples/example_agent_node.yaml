@@ -1,0 +1,38 @@
+workflow:
+  name: "agent-node-example"
+  description: "Simple example demonstrating agent node - creates a file with timestamp"
+
+  context:
+    filename: "test_output.txt"
+
+nodes:
+  - id: "create-file"
+    name: "Create File with Timestamp"
+    type: "agent"
+    prompt: |
+      Use bash to create a file named {filename} containing:
+      - Current timestamp
+      - Your name (Claude)
+      - A short message
+
+      Execute these commands:
+      echo "File created at: $(date)" > {filename}
+      echo "Created by: Claude (DotRunner Agent Node)" >> {filename}
+      echo "This demonstrates agent node capabilities." >> {filename}
+      cat {filename}
+
+      After executing, return JSON:
+      {{
+        "created": true,
+        "filename": "{filename}",
+        "summary": "File created successfully"
+      }}
+    outputs:
+      - created
+      - filename
+      - summary
+    next: "done"
+
+  - id: "done"
+    name: "Complete"
+    type: "terminal"

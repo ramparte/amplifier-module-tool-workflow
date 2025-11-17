@@ -1,0 +1,80 @@
+workflow:
+  name: multi-type-demo
+  description: Demonstration of all four node execution types
+  context:
+    project_path: "/workspaces/amplifier"
+
+nodes:
+  - id: list_files
+    name: List Files with Bash
+    type: bash
+    command: "ls -la {project_path}/ai_working/dotrunner | head -5"
+    prompt: "Not used for bash nodes"
+    outputs:
+      - file_listing
+    next: analyze_listing
+
+  - id: analyze_listing
+    name: Analyze with Python
+    type: python
+    prompt: "Not used for python nodes"
+    script: |
+      # Access the previous output
+      file_listing = context.get('file_listing', 'No listing available')
+
+      # Count lines
+      line_count = len(file_listing.split('\n'))
+
+      # Create analysis
+      analysis = f"Found {line_count} lines in the file listing"
+
+      # Set outputs by defining variables
+      summary = analysis
+      recommendation = "The directory structure looks good"
+    outputs:
+      - summary
+      - recommendation
+    next: decide_action
+
+  - id: decide_action
+    name: AI Decision
+    type: ai  # Text-only LLM
+    prompt: |
+      Based on this analysis:
+      Summary: {summary}
+      Recommendation: {recommendation}
+
+      Should we proceed with detailed file analysis? Answer with just "yes" or "no".
+    outputs:
+      - decision
+    next:
+      "yes": detailed_work
+      "no": skip_work
+      default: skip_work
+
+  - id: detailed_work
+    name: Detailed Analysis with Agent
+    type: agent  # Full Claude Code with tools
+    prompt: |
+      Please analyze the DotRunner executor.py file:
+      1. Read the file at {project_path}/ai_working/dotrunner/executor.py
+      2. Count the number of methods in the NodeExecutor class
+      3. List the execution types it supports
+
+      Provide your findings.
+    outputs:
+      - findings
+    next: complete
+
+  - id: skip_work
+    name: Skip Notice
+    type: ai
+    prompt: "Generate a brief message explaining that detailed analysis was skipped."
+    outputs:
+      - message
+    next: complete
+
+  - id: complete
+    name: Completion
+    type: terminal
+    prompt: "Workflow complete"
